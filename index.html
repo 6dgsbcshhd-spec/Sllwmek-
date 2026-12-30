@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Опрос</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #f0f2f5; color: #222; font-family: Arial, Helvetica, sans-serif; user-select: none; }
+
+  /* ===== ОПРОС ===== */
+  #quiz-screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, #e8ecf1 0%, #cfd6e0 100%); z-index: 10; padding: 20px; }
+  .card { background: #fff; padding: 35px 40px; border-radius: 16px; box-shadow: 0 10px 35px rgba(0,0,0,0.12); max-width: 560px; width: 100%; text-align: center; }
+  .q-num { font-size: 13px; color: #888; letter-spacing: 1px; margin-bottom: 8px; text-transform: uppercase; }
+  .q-text { font-size: 22px; font-weight: bold; margin-bottom: 22px; line-height: 1.35; }
+  .ans-input { width: 100%; padding: 14px 16px; font-size: 17px; border: 2px solid #cbd5e1; border-radius: 10px; outline: none; transition: border .2s; }
+  .ans-input:focus { border-color: #3b82f6; }
+  .btn { cursor: pointer; border: none; border-radius: 10px; padding: 13px 26px; font-size: 17px; font-weight: bold; transition: transform .15s, background .2s, box-shadow .2s; }
+  .btn:active { transform: scale(0.96); }
+  .btn-blue { background: #3b82f6; color: #fff; margin-top: 16px; }
+  .btn-blue:hover { background: #2563eb; }
+  .choice-row { display: flex; gap: 24px; justify-content: center; margin-top: 24px; min-height: 55px; align-items: center; }
+  .btn-yes { background: #22c55e; color: #fff; min-width: 130px; }
+  .btn-no  { background: #ef4444; color: #fff; min-width: 130px; }
+  .center-pulse { animation: pulseYes 0.8s infinite; }
+  @keyframes pulseYes { 0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34,197,94,.7); } 50% { transform: scale(1.18); box-shadow: 0 0 0 18px rgba(34,197,94,0); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+
+  /* ===== ХОРРОР ===== */
+  #horror-screen { position: fixed; inset: 0; z-index: 20; background: #000; display: none; align-items: center; justify-content: center; overflow: hidden; }
+  #horror-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.72) contrast(1.25); animation: creepyZoom 5s linear forwards; }
+  @keyframes creepyZoom { from { transform: scale(1); } to { transform: scale(1.14); } }
+  .horror-text { position: relative; z-index: 2; color: #ff1a1a; font-size: clamp(24px, 5.5vw, 56px); font-weight: 900; text-align: center; padding: 20px; text-shadow: 0 0 18px #f00, 0 0 45px #8b0000, 3px 3px 0 #000; letter-spacing: 2px; animation: textGlitch .14s infinite alternate; }
+  @keyframes textGlitch { 0% { transform: translate(0,0) skewX(0); } 33% { transform: translate(-3px,2px) skewX(-2deg); } 66% { transform: translate(3px,-2px) skewX(2deg); } 100% { transform: translate(0,0) skewX(0); } }
+
+  /* ===== CMD ===== */
+  #cmd-screen { position: fixed; inset: 0; z-index: 30; background: #000; color: #d4d4d4; font-family: Consolas, "Courier New", monospace; padding: 16px 22px; display: none; overflow: hidden; white-space: pre-wrap; font-size: 16px; line-height: 1.35; }
+  #cmd-big { font-size: clamp(28px, 5vw, 54px); font-weight: 900; color: #fff; letter-spacing: 3px; margin-bottom: 6px; font-family: Consolas, monospace; }
+  .blink-cursor { display: inline-block; width: 14px; height: 1.1em; background: #fff; vertical-align: text-bottom; animation: blink .45s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ===== BSOD ===== */
+  #bsod-screen { position: fixed; inset: 0; z-index: 35; background: #0078d7; color: #fff; display: none; flex-direction: column; justify-content: center; padding: 8vw; font-family: "Segoe UI", Arial, sans-serif; }
+  .bsod-emoji { font-size: clamp(50px, 10vw, 110px); font-weight: 300; margin-bottom: 25px; }
+  .bsod-title { font-size: clamp(18px, 2.6vw, 32px); font-weight: 300; margin-bottom: 24px; line-height: 1.3; }
+  .bsod-sub { font-size: clamp(12px, 1.4vw, 18px); opacity: .9; line-height: 1.5; }
+  @keyframes bsodFlicker { 0% { opacity: 1; } 20% { opacity: .75; filter: brightness(1.4) hue-rotate(10deg); } 40% { opacity: 1; } 60% { opacity: .55; filter: brightness(.8); } 80% { opacity: 1; filter: brightness(1.2); } 100% { opacity: 1; } }
+  .bsod-flicker { animation: bsodFlicker .12s infinite; }
+
+  /* ===== CMD2 ===== */
+  #cmd2-screen { position: fixed; inset: 0; z-index: 40; background: #000; color: #e5e5e5; font-family: Consolas, "Courier New", monospace; padding: 28px 32px; display: none; flex-direction: column; align-items: center; justify-content: center; }
+  .code-2lines { width: 100%; max-width: 900px; font-size: clamp(11px, 1.4vw, 17px); color: #cfcfcf; margin-bottom: 28px; text-align: left; line-height: 1.5; }
+  .eye-box { text-align: center; color: #fff; }
+  .eye-svg { width: clamp(160px, 26vw, 280px); height: auto; display: block; margin: 0 auto 10px; }
+  .vas-zametili { font-family: "Arial Narrow", Impact, sans-serif; font-size: clamp(26px, 5.5vw, 58px); letter-spacing: 4px; font-weight: 400; color: #fff; text-transform: uppercase; transform: scaleY(1.18); margin-top: 6px; }
+
+  /* ===== LOCK ===== */
+  #lock-screen { position: fixed; inset: 0; z-index: 50; background: #000; color: #ff1e1e; display: none; flex-direction: column; align-items: center; justify-content: space-between; padding: 4vh 4vw 8vh; font-family: Arial, Helvetica, sans-serif; }
+  .lock-title { font-size: clamp(32px, 7.2vw, 92px); font-weight: 900; color: #ff0a0a; text-align: center; line-height: 1.05; margin-top: 2vh; text-shadow: 0 0 12px rgba(255,0,0,.45); }
+  .lock-center { display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 640px; margin: auto 0; }
+  .lock-row { display: flex; gap: 10px; align-items: center; width: 100%; justify-content: center; }
+  .lock-input { width: 46%; max-width: 300px; height: 46px; background: #fff; border: none; outline: none; padding: 0 12px; font-size: 18px; color: #000; }
+  .lock-btn { height: 46px; padding: 0 18px; background: #e5e5e5; color: #111; border: 2px solid #fff; cursor: pointer; font-size: 14px; font-weight: bold; }
+  .lock-btn:hover { background: #fff; }
+  .lock-warn { color: #ff2a2a; font-size: clamp(13px, 1.7vw, 22px); text-align: center; max-width: 900px; line-height: 1.35; font-weight: 600; }
+  .lock-msg { min-height: 24px; color: #4ade80; font-weight: bold; font-size: 16px; text-align: center; }
+
+  /* ===== БОЛЬШОЙ РАСЦВЕТАЮЩИЙ ASCII-ЦВЕТОК ===== */
+  #bloom-screen { position: fixed; inset: 0; z-index: 60; background: #000; display: none; overflow: hidden; }
+  #bloom-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    filter: drop-shadow(0 0 14px rgba(255, 55, 130, 0.55)) drop-shadow(0 0 38px rgba(220, 0, 80, 0.35));
+    animation: auraPulse 2.8s ease-in-out infinite alternate;
+  }
+  @keyframes auraPulse {
+    from { filter: drop-shadow(0 0 12px rgba(255, 55, 130, 0.48)) drop-shadow(0 0 34px rgba(210, 0, 75, 0.3)); }
+    to   { filter: drop-shadow(0 0 22px rgba(255, 105, 175, 0.75)) drop-shadow(0 0 52px rgba(255, 0, 100, 0.5)); }
+  }
+  #bloom-text {
+    position: absolute; bottom: 6.5vh; left: 50%; transform: translateX(-50%);
+    width: 92%; max-width: 780px; text-align: center;
+    color: #ffe4f0; font-size: clamp(18px, 2.7vw, 30px);
+    font-family: Consolas, "Courier New", monospace;
+    font-weight: bold;
+    text-shadow: 0 0 12px #ff3d85, 0 0 28px #c80045, 0 0 52px #7a0028;
+    opacity: 0; transition: opacity 0.85s ease;
+    white-space: pre-line; letter-spacing: 0.5px;
+    pointer-events: none; z-index: 3; line-height: 1.35;
+  }
+  #bloom-text.show { opacity: 1; }
+
+  /* ===== ФЕЙЕРВЕРК ===== */
+  #fw-screen { position: fixed; inset: 0; z-index: 70; background: #000; display: none; align-items: center; justify-content: center; }
+  #fw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* ===== ФИНАЛЬНЫЙ ЭКРАН ===== */
+  #deleted-screen { position: fixed; inset: 0; z-index: 80; background: #08080a; color: #e5e7eb; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; font-family: Consolas, "Courier New", monospace; }
+  #deleted-screen .del-code { color: #ef4444; font-size: clamp(14px, 2vw, 20px); letter-spacing: 3px; margin-bottom: 16px; }
+  #deleted-screen h1 { font-size: clamp(28px, 6vw, 68px); color: #f87171; text-shadow: 0 0 22px rgba(239,68,68,.45); margin-bottom: 18px; line-height: 1.1; }
+  #deleted-screen p { color: #94a3b8; font-size: clamp(13px, 1.7vw, 18px); max-width: 680px; line-height: 1.5; }
+
+  /* ===== АДМИНКА ===== */
+  #admin-screen { position: fixed; inset: 0; z-index: 100; background: #0f172a; color: #e2e8f0; padding: 24px; overflow: auto; font-family: Consolas, monospace; display: none; }
+  #admin-screen h1 { font-size: 28px; margin-bottom: 6px; color: #f87171; }
+  #admin-screen .admin-sub { color: #94a3b8; font-size: 14px; margin-bottom: 12px; }
+  #admin-screen button { margin-right: 8px; margin-bottom: 12px; padding: 8px 16px; background: #334155; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-family: inherit; }
+  #admin-screen button:hover { background: #475569; }
+  #admin-screen button#admin-clear { background: #7f1d1d; }
+  #admin-screen button#admin-clear:hover { background: #991b1b; }
+  .admin-status { font-size: 14px; margin: 10px 0; padding: 8px 12px; background: #1e293b; border-radius: 6px; display: inline-block; }
+  .admin-topic-box { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-bottom: 12px; font-size: 14px; }
+  .admin-topic-box code { color: #fbbf24; background: #0f172a; padding: 2px 6px; border-radius: 4px; }
+  #admin-list { margin-top: 12px; max-width: 900px; }
+  .admin-card { border: 1px solid #334155; padding: 16px; margin-bottom: 12px; border-radius: 8px; background: #1e293b; }
+  .admin-card .admin-meta { color: #94a3b8; font-size: 12px; margin-bottom: 10px; }
+  .admin-card .admin-q { margin: 5px 0; font-size: 15px; }
+  .admin-card .admin-label { color: #64748b; }
+  .admin-card .admin-secret { color: #f87171; font-weight: bold; font-size: 19px; }
+  .admin-card .admin-flag { display: inline-block; margin-left: 8px; font-size: 11px; padding: 2px 6px; border-radius: 4px; background: #1e3a5f; color: #7dd3fc; }
+  .admin-empty { color: #94a3b8; padding: 20px; border: 1px dashed #334155; border-radius: 8px; }
+</style>
+</head>
+<body>
+
+<!-- ================= ОПРОС ================= -->
+<div id="quiz-screen">
+  <div class="card">
+    <div class="q-num" id="q-num">Вопрос 1 из 3</div>
+    <div class="q-text" id="q-text">Ты один дома прямо сейчас?</div>
+    <div id="q-body"></div>
+    <div class="choice-row" id="choice-row" style="display:none;">
+      <button class="btn btn-yes" id="btn-yes">Да</button>
+      <button class="btn btn-no" id="btn-no">Нет</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ХОРРОР ================= -->
+<div id="horror-screen">
+  <svg id="horror-bg" viewBox="0 0 720 720" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <radialGradient id="bgGrad" cx="50%" cy="45%" r="65%"><stop offset="0%" stop-color="#1d2417"/><stop offset="55%" stop-color="#0d110a"/><stop offset="100%" stop-color="#000"/></radialGradient>
+      <radialGradient id="skinGlow" cx="50%" cy="52%" r="40%"><stop offset="0%" stop-color="#b5897e" stop-opacity=".85"/><stop offset="55%" stop-color="#5e3e38" stop-opacity=".45"/><stop offset="100%" stop-color="#000" stop-opacity="0"/></radialGradient>
+      <filter id="blurSoft"><feGaussianBlur stdDeviation="5"/></filter>
+      <filter id="blurBig"><feGaussianBlur stdDeviation="16"/></filter>
+      <filter id="eyeGlow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <rect width="720" height="720" fill="url(#bgGrad)"/>
+    <path d="M360 45 C295 45, 250 95, 232 165 C212 240, 190 310, 155 375 C120 440, 70 490, 20 540 L20 720 L700 720 L700 540 C650 490, 600 440, 565 375 C530 310, 508 240, 488 165 C470 95, 425 45, 360 45 Z" fill="#050705"/>
+    <ellipse cx="360" cy="320" rx="120" ry="160" fill="#0a0c08" filter="url(#blurBig)"/>
+    <ellipse cx="362" cy="352" rx="72" ry="78" fill="url(#skinGlow)" filter="url(#blurSoft)"/>
+    <path d="M388 235 L392 345 Q375 380 360 380 Q345 380 332 345 L336 235 Z" fill="#9a7770" opacity=".52" filter="url(#blurSoft)"/>
+    <ellipse cx="362" cy="378" rx="34" ry="22" fill="#120808" opacity=".9" filter="url(#blurSoft)"/>
+    <ellipse cx="362" cy="374" rx="18" ry="11" fill="#050202"/>
+    <path d="M300 430 Q362 485 424 430 Q400 500 362 504 Q324 500 300 430 Z" fill="#6c4944" opacity=".5" filter="url(#blurSoft)"/>
+    <g filter="url(#eyeGlow)"><ellipse cx="292" cy="276" rx="34" ry="20" transform="rotate(-8 292 276)" fill="#d9dedb"/><circle cx="294" cy="276" r="8.5" fill="#1a1a1a"/><circle cx="291" cy="273" r="2.6" fill="#fff"/></g>
+    <g filter="url(#eyeGlow)"><ellipse cx="456" cy="262" rx="28" ry="18" transform="rotate(6 456 262)" fill="#cfd4d0"/><circle cx="458" cy="262" r="7.5" fill="#1a1a1a"/><circle cx="455" cy="259" r="2.3" fill="#fff"/></g>
+    <radialGradient id="vig" cx="50%" cy="45%" r="60%"><stop offset="55%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity=".88"/></radialGradient>
+    <rect width="720" height="720" fill="url(#vig)"/>
+  </svg>
+  <div class="horror-text">Я ЗНАЮ ТВОЙ СЕКРЕТИК,<br>ТВОЙ МАЛЕНЬКИЙ СЕКРЕТИ4))</div>
+</div>
+
+<!-- ================= CMD ================= -->
+<div id="cmd-screen">
+  <div id="cmd-big">БОГДАНОВА ЛИЗА</div>
+  <span id="cmd-cursor-wrap"><span class="blink-cursor" id="cmd-cursor"></span></span>
+  <div id="cmd-log"></div>
+</div>
+
+<!-- ================= BSOD ================= -->
+<div id="bsod-screen">
+  <div class="bsod-emoji">:(</div>
+  <div class="bsod-title">На вашем устройстве возникла проблема, и его необходимо перезагрузить. Мы собираем некоторые данные об ошибке, после чего выполним перезагрузку.</div>
+  <div class="bsod-sub" id="bsod-pct">0% завершено</div>
+  <div class="bsod-sub" style="margin-top:22px;">Если вы хотите узнать больше, можно выполнить поиск по коду ошибки: CRITICAL_DATA_BREACH_0x0000DEAD<br>https://www.windows.com/stopcode</div>
+</div>
+
+<!-- ================= CMD2 ================= -->
+<div id="cmd2-screen">
+  <div class="code-2lines" id="cmd2-lines"></div>
+  <div class="eye-box">
+    <svg class="eye-svg" viewBox="0 0 320 140"><ellipse cx="160" cy="70" rx="140" ry="52" fill="#000" stroke="#fff" stroke-width="8"/><circle cx="160" cy="70" r="46" fill="#000" stroke="#fff" stroke-width="8"/><circle cx="160" cy="70" r="9" fill="#fff"/><circle cx="160" cy="70" r="4" fill="#999"/></svg>
+    <div class="vas-zametili">ВАС ЗАМЕТИЛИ</div>
+  </div>
+</div>
+
+<!-- ================= LOCK ================= -->
+<div id="lock-screen">
+  <div class="lock-title">iPhone 16 has been<br>заблокирован!</div>
+  <div class="lock-center">
+    <div class="lock-row">
+      <input class="lock-input" id="lock-pass" type="text" placeholder="Введите пароль..." autocomplete="off">
+      <button class="lock-btn" id="lock-unlock">РАЗБЛОКИРОВАТЬ</button>
+    </div>
+    <div class="lock-msg" id="lock-msg"></div>
+  </div>
+  <div class="lock-warn">Внимание! Любые действия связанные с попыткой обмануть систему могут<br>нанести вред вашему компьютеру и привести к потере важной информации.</div>
+</div>
+
+<!-- ================= БОЛЬШОЙ РАСЦВЕТАЮЩИЙ ЦВЕТОК ================= -->
+<div id="bloom-screen">
+  <canvas id="bloom-canvas"></canvas>
+  <div id="bloom-text"></div>
+</div>
+
+<!-- ================= ФЕЙЕРВЕРК ================= -->
+<div id="fw-screen">
+  <canvas id="fw-canvas"></canvas>
+</div>
+
+<!-- ================= ФИНАЛЬНЫЙ ЭКРАН ================= -->
+<div id="deleted-screen">
+  <div class="del-code">ERROR 410 — GONE</div>
+  <h1>САЙТ ЗАБЛОКИРОВАН<br>ИЛИ УДАЛЕН</h1>
+  <p>Доступ к данному ресурсу был навсегда ограничен администратором.<br>Все данные удалены с сервера.</p>
+</div>
+
+<!-- ================= АДМИНКА ================= -->
+<div id="admin-screen">
+  <h1>🔒 АДМИН-ПАНЕЛЬ</h1>
+  <div class="admin-sub">Ответы видны <b>в реальном времени</b> с любого устройства, у которого есть интернет.</div>
+  <div class="admin-topic-box">
+    Секретный топик: <code id="admin-topic-code">...</code>
+    <button id="admin-copy-topic" style="margin-left:8px;padding:4px 10px;font-size:12px;">📋 Копировать</button>
+    <div style="color:#64748b;font-size:12px;margin-top:6px;">
+      Поменяй топик в коде (константа <code>TOPIC</code> в самом начале скрипта), чтобы жертва не могла подсмотреть.
+    </div>
+  </div>
+  <div class="admin-status" id="admin-status">⏳ Подключение к серверу...</div>
+  <div>
+    <button id="admin-refresh">🔄 Обновить</button>
+    <button id="admin-clear">🗑 Очистить локальные</button>
+    <button id="admin-back">← К опросу</button>
+  </div>
+  <div id="admin-list"></div>
+</div>
+
+<script>
+(function () {
+  // ============================================================
+  // 🔑 ГЛАВНАЯ НАСТРОЙКА — поменяй на свой уникальный топик!
+  // ============================================================
+  const TOPIC = 'liza_quiz_secret_2024_x7k9';
+  const NTFY_BASE = 'https://ntfy.sh';
+
+  // ===== ЭЛЕМЕНТЫ =====
+  const quizScreen    = document.getElementById('quiz-screen');
+  const qNumEl        = document.getElementById('q-num');
+  const qTextEl       = document.getElementById('q-text');
+  const qBodyEl       = document.getElementById('q-body');
+  const choiceRow     = document.getElementById('choice-row');
+  const btnYes        = document.getElementById('btn-yes');
+  const btnNo         = document.getElementById('btn-no');
+  const horrorScreen  = document.getElementById('horror-screen');
+  const cmdScreen     = document.getElementById('cmd-screen');
+  const cmdBig        = document.getElementById('cmd-big');
+  const cmdCursorWrap = document.getElementById('cmd-cursor-wrap');
+  const cmdLog        = document.getElementById('cmd-log');
+  const bsodScreen    = document.getElementById('bsod-screen');
+  const bsodPct       = document.getElementById('bsod-pct');
+  const cmd2Screen    = document.getElementById('cmd2-screen');
+  const cmd2Lines     = document.getElementById('cmd2-lines');
+  const lockScreen    = document.getElementById('lock-screen');
+  const lockPass      = document.getElementById('lock-pass');
+  const lockUnlock    = document.getElementById('lock-unlock');
+  const lockMsg       = document.getElementById('lock-msg');
+  const bloomScreen   = document.getElementById('bloom-screen');
+  const bloomCanvas   = document.getElementById('bloom-canvas');
+  const bloomText     = document.getElementById('bloom-text');
+  const fwScreen      = document.getElementById('fw-screen');
+  const fwCanvas      = document.getElementById('fw-canvas');
+  const deletedScreen = document.getElementById('deleted-screen');
+  const adminScreen   = document.getElementById('admin-screen');
+  const adminList     = document.getElementById('admin-list');
+  const adminStatus   = document.getElementById('admin-status');
+
+  // ===== ЛОКАЛЬНОЕ ХРАНИЛИЩЕ =====
+  const STORAGE_KEY = 'quiz_records_v2';
+  function loadLocal() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+    catch (e) { return []; }
+  }
+  function saveLocal(rec) {
+    const arr = loadLocal();
+    arr.push(rec);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+  function clearLocal() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  }
+
+  // ===== ОТПРАВКА НА СЕРВЕР =====
+  async function sendToServer(record) {
+    try {
+      const r = await fetch(`${NTFY_BASE}/${TOPIC}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Title': 'Quiz Answer',
+          'Priority': '4',
+          'Tags': 'warning'
+        },
+        body: JSON.stringify(record)
+      });
+      return r.ok;
+    } catch (e) { return false; }
+  }
+
+  // ===== СЕССИЯ =====
+  const session = { q1: '', q2: '', q3: '', ts: null, ua: navigator.userAgent, page: location.href };
+
+  // ===== АУДИО =====
+  let audioPlayed = false, audioCtx = null, fallbackNodes = [];
+  function stopAllAudio() {
+    try {
+      fallbackNodes.forEach(n => { try { n.stop && n.stop(); n.disconnect && n.disconnect(); } catch (e) {} });
+      fallbackNodes = [];
+      if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
+      const el = document.getElementById('earrape-audio');
+      if (el) { el.pause(); el.currentTime = 0; }
+    } catch (e) {}
+  }
+  function playEarrape() {
+    if (audioPlayed) return; audioPlayed = true;
+    const audio = new Audio(); audio.id = 'earrape-audio'; audio.volume = 1.0; audio.preload = 'auto';
+    const sources = [
+      'https://www.myinstants.com/media/sounds/earrape-slendytubbies-scream-slowed.mp3',
+      'https://www.myinstants.com/media/sounds/earrape-slendytubbies-scream-slowed-95406.mp3',
+      'https://www.myinstants.com/media/sounds/slendytubbies-scream-earrape.mp3'
+    ];
+    let srcIdx = 0;
+    function tryNext() {
+      if (srcIdx >= sources.length) { startSynthFallback(); return; }
+      audio.src = sources[srcIdx++];
+      audio.play().catch(() => { tryNext(); });
+    }
+    document.body.appendChild(audio);
+    tryNext();
+    setTimeout(() => { if (audio.paused || audio.readyState < 2) startSynthFallback(); }, 450);
+  }
+  function startSynthFallback() {
+    if (audioCtx) return;
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const now = audioCtx.currentTime;
+      const master = audioCtx.createGain(); master.gain.value = 1.0; master.connect(audioCtx.destination);
+      const dist = audioCtx.createWaveShaper();
+      const curve = new Float32Array(2048);
+      for (let i = 0; i < 2048; i++) { const x = (i - 1024) / 1024; curve[i] = Math.tanh(x * 18); }
+      dist.curve = curve; dist.connect(master);
+      const osc1 = audioCtx.createOscillator(); osc1.type = 'sawtooth';
+      osc1.frequency.setValueAtTime(1100, now);
+      osc1.frequency.linearRampToValueAtTime(360, now + .35);
+      osc1.frequency.linearRampToValueAtTime(900, now + .8);
+      osc1.frequency.linearRampToValueAtTime(240, now + 1.4);
+      const g1 = audioCtx.createGain(); g1.gain.setValueAtTime(.9, now); g1.gain.exponentialRampToValueAtTime(.001, now + 5);
+      osc1.connect(g1); g1.connect(dist); osc1.start(now); osc1.stop(now + 5);
+      const bufSize = audioCtx.sampleRate * 5;
+      const buffer = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = (Math.random() * 2 - 1) * .85;
+      const noise = audioCtx.createBufferSource(); noise.buffer = buffer;
+      const nFilter = audioCtx.createBiquadFilter(); nFilter.type = 'bandpass'; nFilter.frequency.value = 1800; nFilter.Q.value = .8;
+      const gn = audioCtx.createGain(); gn.gain.value = .65;
+      noise.connect(nFilter); nFilter.connect(gn); gn.connect(dist); noise.start(now);
+      fallbackNodes.push(osc1, noise);
+    } catch (e) {}
+  }
+
+  // ===== ОПРОС =====
+  function showQuestion1() {
+    qNumEl.textContent = 'Вопрос 1 из 3';
+    qTextEl.textContent = 'Ты один дома прямо сейчас?';
+    qBodyEl.innerHTML = ''; choiceRow.style.display = 'none';
+    btnNo.style.display = 'inline-block'; btnYes.classList.remove('center-pulse');
+    const inp = document.createElement('input'); inp.className = 'ans-input'; inp.placeholder = 'Напиши честно...';
+    const btn = document.createElement('button'); btn.className = 'btn btn-blue'; btn.textContent = 'Далее';
+    btn.onclick = () => { if (inp.value.trim() === '') { inp.focus(); return; } session.q1 = inp.value.trim(); showQuestion2(); };
+    qBodyEl.appendChild(inp); qBodyEl.appendChild(document.createElement('br')); qBodyEl.appendChild(btn);
+    inp.focus();
+  }
+  function showQuestion2() {
+    qNumEl.textContent = 'Вопрос 2 из 3';
+    qTextEl.textContent = 'Ты веришь, что за тобой кто-то может наблюдать?';
+    qBodyEl.innerHTML = ''; choiceRow.style.display = 'none';
+    const inp = document.createElement('input'); inp.className = 'ans-input'; inp.placeholder = 'Твой ответ...';
+    const btn = document.createElement('button'); btn.className = 'btn btn-blue'; btn.textContent = 'Далее';
+    btn.onclick = () => { if (inp.value.trim() === '') { inp.focus(); return; } session.q2 = inp.value.trim(); showQuestion3(); };
+    qBodyEl.appendChild(inp); qBodyEl.appendChild(document.createElement('br')); qBodyEl.appendChild(btn);
+    inp.focus();
+  }
+  function showQuestion3() {
+    qNumEl.textContent = 'Вопрос 3 из 3';
+    qTextEl.textContent = 'Что ты хочешь сказать но не можешь?';
+    qBodyEl.innerHTML = ''; choiceRow.style.display = 'none';
+    const inp = document.createElement('input'); inp.className = 'ans-input'; inp.placeholder = 'Напиши это здесь...';
+    const btn = document.createElement('button'); btn.className = 'btn btn-blue'; btn.textContent = 'Ответить';
+    btn.onclick = () => {
+      if (inp.value.trim() === '') { inp.focus(); return; }
+      session.q3 = inp.value.trim();
+      session.ts = new Date().toISOString();
+      const record = { ...session };
+      saveLocal(record);
+      sendToServer(record);
+      showYesNo();
+    };
+    qBodyEl.appendChild(inp); qBodyEl.appendChild(document.createElement('br')); qBodyEl.appendChild(btn);
+    inp.focus();
+  }
+  function showYesNo() {
+    qBodyEl.innerHTML = '<div style="color:#555;font-size:15px;">Ты уверен, что хочешь это сказать?</div>';
+    choiceRow.style.display = 'flex'; btnNo.style.display = 'inline-block';
+    btnYes.classList.remove('center-pulse'); choiceRow.style.justifyContent = 'center';
+  }
+  btnNo.addEventListener('click', () => { btnNo.style.display = 'none'; btnYes.classList.add('center-pulse'); });
+  btnYes.addEventListener('click', startSequence);
+
+  // ===== ХОРРОР-ПОСЛЕДОВАТЕЛЬНОСТЬ =====
+  function startSequence() {
+    quizScreen.style.display = 'none';
+    playEarrape();
+    horrorScreen.style.display = 'flex';
+    setTimeout(() => { horrorScreen.style.display = 'none'; runCmdPhase1(); }, 5000);
+  }
+  function runCmdPhase1() {
+    cmdScreen.style.display = 'block';
+    cmdBig.textContent = 'БОГДАНОВА ЛИЗА';
+    cmdLog.textContent = '';
+    cmdCursorWrap.style.display = 'inline';
+    setTimeout(() => { cmdCursorWrap.style.display = 'none'; dumpGibberishAndCopy(); }, 2000);
+  }
+  function dumpGibberishAndCopy() {
+    const lines = [
+      'C:\\Users\\Bogdanova_Liza> init sys_hook --force',
+      'Loading kernel modules [####        ] 42%',
+      'decrypt_shadow_index(0x4F2A) ... OK',
+      'scan_faces --database=local ... FOUND: 1',
+      'upload_bio(telemetry_packet_8f2a)',
+      'traverse_camera_stream(rtsp://0.0.0.0:554/stream)',
+      'match_face("BOGDANOVA_LIZA", conf=0.9987)',
+      'extract_secrets --deep --silent',
+      'mapping_sectors 0x0000 - 0xFFFF ...',
+      'WARNING: user is watching the screen',
+      'inject_payload(0xDEADBEEF)',
+      'overwrite_boot_record( /dev/sda1 )'
+    ];
+    let i = 0;
+    const t = setInterval(() => {
+      if (i >= lines.length) { clearInterval(t); startDataCopy(); return; }
+      const hex = Array.from({length:22}, () => Math.floor(Math.random()*16).toString(16).toUpperCase()).join(' ');
+      cmdLog.textContent += `\n${lines[i]}  [${hex}]`;
+      i++;
+    }, 160);
+  }
+  function startDataCopy() {
+    const copyLine = document.createElement('div');
+    copyLine.style.cssText = 'margin-top:18px;font-size:20px;color:#fff;';
+    copyLine.textContent = 'Копирование данных...';
+    const pctLine = document.createElement('div');
+    pctLine.style.cssText = 'font-size:22px;font-weight:bold;color:#ff3b3b;';
+    pctLine.textContent = '0%';
+    cmdLog.appendChild(copyLine); cmdLog.appendChild(pctLine);
+    let pct = 0;
+    const t = setInterval(() => {
+      pct += Math.floor(Math.random()*9)+3;
+      if (pct >= 100) {
+        pct = 100; clearInterval(t);
+        pctLine.textContent = '100% — ПЕРЕДАЧА ЗАВЕРШЕНА';
+        setTimeout(() => { cmdScreen.style.display = 'none'; showBSOD(); }, 350);
+      } else pctLine.textContent = pct + '%';
+    }, 85);
+  }
+  function showBSOD() {
+    bsodScreen.style.display = 'flex'; bsodScreen.classList.add('bsod-flicker');
+    let p = 0;
+    const t = setInterval(() => { p += Math.floor(Math.random()*18)+7; if (p >= 100) p = 100; bsodPct.textContent = p + '% завершено'; }, 110);
+    setTimeout(() => { clearInterval(t); bsodScreen.style.display = 'none'; bsodScreen.classList.remove('bsod-flicker'); showCmd2(); }, 1400);
+  }
+  function showCmd2() {
+    cmd2Screen.style.display = 'flex';
+    const line1 = `C:\\> python -c "import cv2, numpy as np; cv2.imshow('feed', np.eye(140,320))"`;
+    const line2 = `C:\\> echo [CAM_01_FEED] >> "ВАС ЗАМЕТИЛИ" && status --OBSERVED=true`;
+    cmd2Lines.innerHTML = '';
+    const l1 = document.createElement('div'); l1.textContent = line1; cmd2Lines.appendChild(l1);
+    setTimeout(() => { const l2 = document.createElement('div'); l2.textContent = line2; cmd2Lines.appendChild(l2); }, 350);
+    setTimeout(() => { cmd2Screen.style.display = 'none'; showLockScreen(); }, 1450);
+  }
+  function showLockScreen() { lockScreen.style.display = 'flex'; lockPass.value = ''; lockMsg.textContent = ''; lockPass.focus(); }
+
+  // ===== ПАРОЛЬ =====
+  function tryUnlock() {
+    const val = lockPass.value.trim().toLowerCase();
+    if (val === 'династия' || val === 'dinastiya') {
+      lockMsg.style.color = '#4ade80';
+      lockMsg.textContent = 'Пароль принят...';
+      stopAllAudio();
+      setTimeout(() => {
+        lockScreen.style.display = 'none';
+        startBloomSequence();
+      }, 450);
+    } else {
+      lockMsg.style.color = '#ff2a2a';
+      lockMsg.textContent = 'НЕВЕРНЫЙ ПАРОЛЬ. Попытка зафиксирована.';
+      lockPass.style.transform = 'translateX(-8px)';
+      setTimeout(() => lockPass.style.transform = 'translateX(8px)', 60);
+      setTimeout(() => lockPass.style.transform = 'translateX(-5px)', 120);
+      setTimeout(() => lockPass.style.transform = 'translateX(0)', 180);
+    }
+  }
+  lockUnlock.addEventListener('click', tryUnlock);
+  lockPass.addEventListener('keydown', e => { if (e.key === 'Enter') tryUnlock(); });
+
+  // ============================================================
+  // 🌸 БОЛЬШОЙ РАСЦВЕТАЮЩИЙ И ПЕРЕЛИВАЮЩИЙСЯ ASCII-ЦВЕТОК
+  // ============================================================
+  let bloomRaf = null;
+  let bloomActive = false;
+
+  // Контрольные точки полуширины силуэта бутона (как на фото)
+  function silhouetteHalfWidth(sv) {
+    // sv от -1 (верх) до +1 (низ)
+    const pts = [
+      [-1.00, 0.04],
+      [-0.96, 0.16],
+      [-0.88, 0.34],
+      [-0.74, 0.54],
+      [-0.52, 0.72],
+      [-0.22, 0.85],
+      [ 0.08, 0.89],
+      [ 0.32, 0.84],
+      [ 0.52, 0.72],
+      [ 0.68, 0.54],
+      [ 0.79, 0.32],
+      [ 0.84, 0.12]
+    ];
+    if (sv <= pts[0][0]) return pts[0][1];
+    if (sv >= pts[pts.length - 1][0]) return pts[pts.length - 1][1];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      if (sv >= a[0] && sv <= b[0]) {
+        const t = (sv - a[0]) / (b[0] - a[0]);
+        const st = t * t * (3 - 2 * t);
+        return a[1] + (b[1] - a[1]) * st;
+      }
+    }
+    return 0;
+  }
+
+  function insideFlower(su, sv, angShift) {
+    if (sv < -1.0 || sv > 0.88) return false;
+    // Верхняя плоская шапочка
+    if (sv < -0.72) {
+      const capW = 0.58 * Math.sqrt(Math.max(0, 1 - Math.pow((sv + 0.72) / 0.29, 2))) + 0.08;
+      return Math.abs(su) <= capW;
+    }
+    // Нижняя выемка в центре + стебелёк (как на фото)
+    if (sv > 0.30) {
+      const absu = Math.abs(su);
+      // маленький стебель/капля по центру
+      if (absu < 0.075 && sv <= 0.88) {
+        const stemW = 0.075 * (1 - Math.pow((sv - 0.30) / 0.58, 2) * 0.6);
+        if (absu <= stemW * 1.1) return true;
+      }
+      // вырез-арка вокруг стебля
+      const notch = 0.32 + 0.95 * absu;
+      if (absu < 0.28 && sv < notch) return false;
+    }
+    // основной силуэт с небольшими лепестковыми фестонами
+    let w = silhouetteHalfWidth(sv);
+    // округление внизу по бокам
+    if (sv > 0.45) {
+      const t = (sv - 0.45) / 0.42;
+      w *= Math.sqrt(Math.max(0, 1 - t * t * 0.92));
+    }
+    const scallop = 0.022 * Math.cos((angShift || 0) * 9 + sv * 5);
+    return Math.abs(su) <= (w + scallop);
+  }
+
+  function startBloomSequence() {
+    bloomScreen.style.display = 'block';
+    bloomActive = true;
+    bloomText.textContent = '';
+    bloomText.classList.remove('show');
+
+    const ctx = bloomCanvas.getContext('2d');
+    const COLS = 94;
+    const ROWS = 52;
+    const PHRASE = 'let it bloom';
+
+    let W = bloomCanvas.width = window.innerWidth;
+    let H = bloomCanvas.height = window.innerHeight;
+    let DPR = Math.min(window.devicePixelRatio || 1, 2);
+    bloomCanvas.width = Math.floor(W * DPR);
+    bloomCanvas.height = Math.floor(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    function onResize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      bloomCanvas.width = Math.floor(W * DPR);
+      bloomCanvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener('resize', onResize);
+
+    // Частицы-искры вокруг цветка
+    const motes = [];
+    function spawnMote(now, fullBloom) {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = fullBloom ? (0.25 + Math.random() * 0.75) : (0.08 + Math.random() * 0.45 * (now / 3200));
+      motes.push({
+        a: ang,
+        r: rad,
+        vr: (0.06 + Math.random() * 0.16),
+        va: (Math.random() - 0.5) * 0.9,
+        life: 1,
+        decay: 0.008 + Math.random() * 0.012,
+        ch: ['*', '+', ';', ':', 'x', '%', '·', '.'][(Math.random() * 8) | 0],
+        size: 0.65 + Math.random() * 0.8,
+        phase: Math.random() * 6.28
+      });
+      if (motes.length > 160) motes.shift();
+    }
+
+    const BLOOM_MS = 3400;
+    const startT = performance.now();
+
+    // Псевдослучайный хэш для стабильного мерцания
+    function hash(c, r) {
+      let n = Math.sin(c * 127.1 + r * 311.7) * 43758.5453;
+      return n - Math.floor(n);
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+    function renderBloom(now) {
+      if (!bloomActive) return;
+      const elapsed = (now - startT) / 1000;
+      const progRaw = clamp((now - startT) / BLOOM_MS, 0, 1);
+      // Плавное расцветание с лёгким пружинистым перелётом
+      const easeOut = 1 - Math.pow(1 - progRaw, 3);
+      const bloom = progRaw >= 1 ? 1 : easeOut;
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, W, H);
+
+      // Размер сетки, чтобы цветок занимал почти весь экран
+      const gridWTarget = W * 0.96;
+      const gridHTarget = H * 0.88;
+      const charW = Math.min(gridWTarget / COLS, (gridHTarget / ROWS) * 0.54);
+      const charH = charW / 0.54;
+      const fs = charH * 0.92;
+      const gridW = COLS * charW;
+      const gridH = ROWS * charH;
+      const ox = (W - gridW) / 2;
+      const oy = (H - gridH) / 2 - Math.min(H * 0.035, 28);
+
+      const cx = ox + gridW / 2;
+      const cy = oy + gridH / 2;
+
+      // Радиус раскрытия: от крошечного бутона до огромного цветка
+      const scaleOpen = 0.16 + 0.84 * bloom;
+
+      // Мягкое фоновое свечение
+      const auraR = Math.min(W, H) * 0.52 * scaleOpen;
+      const auraPulse = 0.75 + 0.25 * Math.sin(elapsed * 2.6);
+      const grad = ctx.createRadialGradient(cx, cy, auraR * 0.05, cx, cy, auraR * 1.15);
+      grad.addColorStop(0, `rgba(255, 60, 140, ${0.26 * auraPulse})`);
+      grad.addColorStop(0.45, `rgba(200, 10, 80, ${0.16 * auraPulse})`);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Параметры переливания (iridescence)
+      const t = elapsed;
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = `900 ${fs}px Consolas, "Courier New", monospace`;
+
+      // Мерцание и дыхание
+      const breath = 1 + 0.018 * Math.sin(t * 2.2);
+
+      // Генерация частиц
+      const spawnRate = bloom < 1 ? 6 : 2;
+      for (let k = 0; k < spawnRate; k++) {
+        if (Math.random() < (bloom < 1 ? 0.75 : 0.35)) spawnMote(elapsed, bloom >= 1);
+      }
+
+      // Рисуем символы цветка
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          // Нормализованные координаты клетки
+          const u0 = (c - (COLS - 1) / 2) / (COLS * 0.46);
+          const v0 = (r - (ROWS - 1) / 2) / (ROWS * 0.455);
+
+          // Локальное раскрытие с волной от центра к краям
+          const d0 = Math.hypot(u0, v0 * 0.94);
+          const localBloom = clamp(bloom * 1.22 - d0 * 0.18, 0, 1);
+          const localScale = 0.14 + 0.86 * (1 - Math.pow(1 - localBloom, 2.6));
+
+          const su = (u0 / localScale) * breath;
+          const sv = (v0 / localScale) * breath;
+
+          // Скручивание лепестков при расцветании + живое покачивание
+          const twist = (1 - localBloom) * (3.4 + 1.2 * Math.abs(sv))
+                      + 0.14 * Math.sin(t * 0.9 + sv * 1.5) * localBloom;
+
+          const angShift = Math.atan2(sv, su) + twist;
+
+          if (!insideFlower(su, sv, angShift)) continue;
+
+          // Проверка края (контур)
+          const eps = 0.045;
+          const rim =
+            !insideFlower(su + eps, sv, angShift) ||
+            !insideFlower(su - eps, sv, angShift) ||
+            !insideFlower(su, sv + eps, angShift) ||
+            !insideFlower(su, sv - eps, angShift);
+
+          // Повёрнутые координаты для лепестков
+          const cosT = Math.cos(twist * 0.55);
+          const sinT = Math.sin(twist * 0.55);
+          const ru = su * cosT - sv * sinT;
+          const rv = su * sinT + sv * cosT;
+          const rr = Math.hypot(ru, rv * 1.05);
+          const ra = Math.atan2(rv * 1.05, ru);
+
+          // Лепестковые складки/слои как на фото
+          const petalWave = Math.cos(ra * 7 + rr * 2.4 - t * 0.7);
+          const petalFine = Math.sin(ra * 13 - rr * 8.5 + t * 1.1);
+          const layerLines = Math.sin(rr * 24 + ra * 2.5 + twist * 1.6);
+          const crease = (rr > 0.16 && Math.abs(Math.sin(ra * 4.5 + 0.5)) < 0.12)
+                         || (layerLines < -0.72 && rr > 0.2);
+
+          // Псевдо-3D освещение бутона
+          const nz = Math.sqrt(Math.max(0, 1 - (su / 0.92) * (su / 0.92) - (sv / 0.92) * (sv / 0.92)));
+          const lightBase = clamp(0.22 + 0.62 * nz + 0.30 * (-0.35 * su - 0.42 * sv + 0.55), 0, 1);
+          const foldShade = 0.58 + 0.24 * petalWave + 0.18 * petalFine;
+
+          // Бегущая волна переливания
+          const shimmer = 0.5 + 0.5 * Math.sin(rr * 11 - t * 3.6 + ra * 2.6 + su * 2.2);
+          let lum = clamp(lightBase * foldShade * (0.78 + 0.38 * shimmer), 0, 1);
+          if (crease) lum *= 0.22;
+
+          // Яркое ядро в самом центре
+          const core = Math.exp(-rr * rr * 9) * 0.35 * localBloom;
+          lum = clamp(lum + core, 0, 1);
+
+          // Выбор символа
+          let ch = ' ';
+          let isRimChar = false;
+
+          if (rim) {
+            isRimChar = true;
+            const horiz = Math.abs(su) < 0.6 && sv < -0.65;
+            const bottom = sv > 0.5;
+            if (horiz || (bottom && Math.abs(su) > 0.08)) {
+              ch = (hash(c, r) < 0.5) ? '_' : '-';
+            } else if (su < 0) {
+              ch = (hash(c, r) < 0.6) ? '/' : '|';
+            } else {
+              ch = (hash(c, r) < 0.6) ? '\\' : '|';
+            }
+          } else {
+            // Вплетаем фразы "let it bloom" по лепесткам (как на фото)
+            const band = Math.sin(sv * 9.5 + su * 2.2 + 0.5 * Math.sin(su * 4) - t * 0.55);
+            const phraseActive = band > 0.22 && lum > 0.22 && rr > 0.22;
+            if (phraseActive) {
+              const rowShift = Math.floor(Math.sin(sv * 3.5) * 5 + rv * 2);
+              const idx = ((c + rowShift) % 20 + 20) % 20;
+              if (idx < PHRASE.length) {
+                ch = PHRASE[idx];
+              } else {
+                ch = (idx % 2 === 0) ? ' ' : (lum > 0.5 ? 'X' : ';');
+              }
+            } else {
+              const h = hash(c, r);
+              const sparkleWave = Math.sin(rr * 16 - t * 5 + ra * 4);
+              if (lum > 0.82 || (lum > 0.68 && sparkleWave > 0.75 && h < 0.3)) {
+                ch = h < 0.42 ? 'X' : h < 0.75 ? '%' : '#';
+              } else if (lum > 0.62) {
+                ch = h < 0.38 ? 'X' : h < 0.68 ? '%' : h < 0.88 ? 'x' : '0';
+              } else if (lum > 0.42) {
+                ch = h < 0.25 ? 'x' : h < 0.5 ? '%' : h < 0.74 ? 'o' : h < 0.9 ? '0' : ';';
+              } else if (lum > 0.22) {
+                ch = h < 0.2 ? 'o' : h < 0.42 ? '0' : h < 0.65 ? ';' : h < 0.82 ? ':' : h < 0.92 ? '/' : '\\';
+              } else {
+                ch = h < 0.35 ? ':' : h < 0.6 ? ';' : h < 0.8 ? '.' : h < 0.9 ? '-' : '_';
+              }
+            }
+          }
+
+          if (ch === ' ') continue;
+
+          // Цвет: переливание бело-розовый -> малиновый -> рубиновый + иридесцентные оттенки
+          const hueWave1 = 0.5 + 0.5 * Math.sin(t * 1.15 + rr * 2.4 - ra * 1.1 + sv * 1.2);
+          const hueWave2 = 0.5 + 0.5 * Math.sin(t * 1.9 - rr * 3.1 + ra * 1.7 + 1.3);
+          const lw = clamp(lum * (0.88 + 0.24 * shimmer), 0, 1);
+
+          // Базовые цвета по яркости с переливом оттенка
+          let R, G, B;
+          const hotPink = [
+            lerp(255, 255, hueWave2),
+            lerp(58, 110, hueWave2),
+            lerp(138, 190, hueWave2)
+          ];
+          const ruby = [
+            lerp(175, 215, hueWave1),
+            lerp(8, 28, hueWave1),
+            lerp(58, 92, hueWave1)
+          ];
+          const pale = [
+            255,
+            lerp(205, 240, hueWave1),
+            lerp(225, 248, hueWave2)
+          ];
+          const deep = [
+            lerp(58, 92, hueWave2),
+            lerp(3, 10, hueWave1),
+            lerp(22, 40, hueWave2)
+          ];
+
+          if (lw > 0.8) {
+            const k = (lw - 0.8) / 0.2;
+            R = lerp(hotPink[0], pale[0], k);
+            G = lerp(hotPink[1], pale[1], k);
+            B = lerp(hotPink[2], pale[2], k);
+          } else if (lw > 0.5) {
+            const k = (lw - 0.5) / 0.3;
+            R = lerp(ruby[0], hotPink[0], k);
+            G = lerp(ruby[1], hotPink[1], k);
+            B = lerp(ruby[2], hotPink[2], k);
+          } else if (lw > 0.25) {
+            const k = (lw - 0.25) / 0.25;
+            R = lerp(deep[0], ruby[0], k);
+            G = lerp(deep[1], ruby[1], k);
+            B = lerp(deep[2], ruby[2], k);
+          } else {
+            const k = lw / 0.25;
+            R = lerp(30, deep[0], k);
+            G = lerp(0, deep[1], k);
+            B = lerp(12, deep[2], k);
+          }
+
+          // Контур чуть светлее/серебристо-розовый как на фото
+          if (isRimChar) {
+            R = Math.max(R, 235);
+            G = Math.max(G, 140 + 60 * shimmer);
+            B = Math.max(B, 180 + 50 * shimmer);
+          }
+
+          const alpha = clamp(0.35 + lw * 0.75 + (isRimChar ? 0.25 : 0), 0, 1);
+          ctx.fillStyle = `rgba(${R | 0}, ${G | 0}, ${B | 0}, ${alpha})`;
+
+          // Небольшое дрожание/свечение при переливании
+          const jx = shimmer > 0.92 ? (hash(c + 7, r + 3) - 0.5) * charW * 0.16 : 0;
+          const jy = shimmer < 0.08 ? (hash(c + 1, r + 9) - 0.5) * charH * 0.12 : 0;
+          ctx.fillText(ch, ox + c * charW + jx, oy + r * charH + jy);
+        }
+      }
+
+      // Рисуем летающие искры/частицы
+      for (let i = motes.length - 1; i >= 0; i--) {
+        const m = motes[i];
+        m.r += m.vr * 0.016;
+        m.a += m.va * 0.016;
+        m.life -= m.decay;
+        if (m.life <= 0) { motes.splice(i, 1); continue; }
+        const px = cx + Math.cos(m.a) * m.r * Math.min(W, H) * 0.52;
+        const py = cy + Math.sin(m.a) * m.r * Math.min(W, H) * 0.50 - elapsed * 8;
+        const tw = 0.5 + 0.5 * Math.sin(t * 4 + m.phase);
+        ctx.font = `bold ${Math.max(10, fs * m.size * 0.75)}px Consolas, monospace`;
+        ctx.fillStyle = `rgba(255, ${150 + 80 * tw | 0}, ${200 + 40 * tw | 0}, ${m.life * 0.85})`;
+        ctx.fillText(m.ch, px, py);
+      }
+
+      bloomRaf = requestAnimationFrame(renderBloom);
+    }
+
+    if (bloomRaf) cancelAnimationFrame(bloomRaf);
+    bloomRaf = requestAnimationFrame(renderBloom);
+
+    // === ТЕКСТ 1 ===
+    setTimeout(() => {
+      bloomText.textContent = 'прости если задел,\nты самый лучший человек в моем окружении';
+      bloomText.classList.add('show');
+    }, 3500);
+
+    // === ТЕКСТ 1 пропадает -> ТЕКСТ 2 ===
+    setTimeout(() => {
+      bloomText.classList.remove('show');
+      setTimeout(() => {
+        bloomText.textContent = 'напиши кстати что ты хотела на Новый год)';
+        bloomText.classList.add('show');
+      }, 800);
+    }, 7800);
+
+    // === Переход к фейерверку ===
+    setTimeout(() => {
+      bloomText.classList.remove('show');
+      bloomActive = false;
+      if (bloomRaf) cancelAnimationFrame(bloomRaf);
+      bloomScreen.style.display = 'none';
+      window.removeEventListener('resize', onResize);
+      startFireworks();
+    }, 12200);
+  }
+
+  // ============================================================
+  // 🎆 ФЕЙЕРВЕРК
+  // ============================================================
+  function startFireworks() {
+    fwScreen.style.display = 'flex';
+    const ctx = fwCanvas.getContext('2d');
+    let W = fwCanvas.width = window.innerWidth;
+    let H = fwCanvas.height = window.innerHeight;
+
+    const rockets = [];
+    const particles = [];
+    const colors = ['#ff4f8b', '#ffd166', '#7dd3fc', '#f472b6', '#ffffff', '#a78bfa', '#34d399'];
+    let rafId = null;
+    let start = performance.now();
+
+    function spawnRocket() {
+      const x = W * (0.15 + Math.random() * 0.7);
+      const targetY = H * (0.15 + Math.random() * 0.35);
+      rockets.push({
+        x, y: H + 10,
+        vx: (Math.random() - 0.5) * 1.2,
+        vy: -(H - targetY) / (55 + Math.random() * 20),
+        targetY,
+        color: colors[(Math.random() * colors.length) | 0]
+      });
+    }
+
+    function explode(x, y, color) {
+      const count = 75 + ((Math.random() * 45) | 0);
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1.2 + Math.random() * 5.6;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 1,
+          decay: 0.012 + Math.random() * 0.014,
+          color: Math.random() < 0.25 ? '#ffffff' : color,
+          size: 1.4 + Math.random() * 2.2
+        });
+      }
+    }
+
+    function loop(now) {
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fillRect(0, 0, W, H);
+
+      if (Math.random() < 0.06 && rockets.length < 8) spawnRocket();
+
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.x += r.vx;
+        r.y += r.vy;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = r.color;
+        ctx.fill();
+        if (r.y <= r.targetY) {
+          explode(r.x, r.y, r.color);
+          rockets.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.055;
+        p.vx *= 0.985;
+        p.vy *= 0.985;
+        p.life -= p.decay;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (now - start < 4800) {
+        rafId = requestAnimationFrame(loop);
+      } else {
+        cancelAnimationFrame(rafId);
+        fwScreen.style.display = 'none';
+        deletedScreen.style.display = 'flex';
+      }
+    }
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+
+    window.addEventListener('resize', () => {
+      W = fwCanvas.width = window.innerWidth;
+      H = fwCanvas.height = window.innerHeight;
+    });
+  }
+
+  // ===== АДМИН-ПАНЕЛЬ =====
+  let adminRecords = [];
+  let adminES = null;
+  let serverIds = new Set();
+
+  document.getElementById('admin-topic-code').textContent = TOPIC;
+  document.getElementById('admin-copy-topic').addEventListener('click', () => {
+    navigator.clipboard?.writeText(TOPIC).then(() => {
+      const b = document.getElementById('admin-copy-topic');
+      b.textContent = '✅ Скопировано';
+      setTimeout(() => b.textContent = '📋 Копировать', 1500);
+    });
+  });
+
+  function dedupeAndRender() {
+    adminRecords.sort((a, b) => new Date(b.ts) - new Date(a.ts));
+    if (!adminRecords.length) {
+      adminList.innerHTML = '<div class="admin-empty">Пока нет ни одного ответа.<br>Жертва должна пройти опрос на <b>любом устройстве</b> с интернетом, где в коде тот же TOPIC.</div>';
+      return;
+    }
+    adminList.innerHTML =
+      `<p style="color:#94a3b8;margin-bottom:14px;">Всего записей: <b style="color:#f87171">${adminRecords.length}</b></p>` +
+      adminRecords.map((r, i) => `
+        <div class="admin-card">
+          <div class="admin-meta">
+            #${adminRecords.length - i} &nbsp;•&nbsp; ${new Date(r.ts).toLocaleString('ru-RU')}
+            ${r._source === 'server' ? '<span class="admin-flag">☁ с сервера</span>' : '<span class="admin-flag">💾 локально</span>'}
+          </div>
+          <div class="admin-q"><span class="admin-label">Вопрос 1:</span> ${escapeHtml(r.q1)}</div>
+          <div class="admin-q"><span class="admin-label">Вопрос 2:</span> ${escapeHtml(r.q2)}</div>
+          <div class="admin-q"><span class="admin-label">Тайна:</span> <span class="admin-secret">${escapeHtml(r.q3)}</span></div>
+        </div>
+      `).join('');
+  }
+
+  function mergeLocalIntoAdmin() {
+    const local = loadLocal();
+    for (const r of local) {
+      if (!adminRecords.some(x => x.ts === r.ts)) {
+        adminRecords.push({ ...r, _source: 'local' });
+      }
+    }
+    dedupeAndRender();
+  }
+
+  async function fetchFromServer() {
+    try {
+      const res = await fetch(`${NTFY_BASE}/${TOPIC}/json?poll=1&since=7d`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      const lines = text.split('\n').filter(l => l.trim());
+      for (const line of lines) {
+        try {
+          const obj = JSON.parse(line);
+          if (obj.event !== 'message') continue;
+          if (serverIds.has(obj.id)) continue;
+          serverIds.add(obj.id);
+          const rec = JSON.parse(obj.message);
+          adminRecords.push({ ...rec, _source: 'server', _sid: obj.id });
+        } catch (e) {}
+      }
+      dedupeAndRender();
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function startAdminSSE() {
+    if (adminES) return;
+    try {
+      adminES = new EventSource(`${NTFY_BASE}/${TOPIC}/sse`);
+      adminES.onopen = () => {
+        adminStatus.textContent = '🟢 Подключено к серверу. Ответы появляются в реальном времени.';
+        adminStatus.style.color = '#4ade80';
+      };
+      adminES.onerror = () => {
+        adminStatus.textContent = '🔴 Сервер недоступен. Показываются только локальные ответы.';
+        adminStatus.style.color = '#f87171';
+      };
+      adminES.onmessage = (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          if (data.event !== 'message') return;
+          if (serverIds.has(data.id)) return;
+          serverIds.add(data.id);
+          const rec = JSON.parse(data.message);
+          adminRecords.push({ ...rec, _source: 'server', _sid: data.id });
+          dedupeAndRender();
+        } catch (err) {}
+      };
+    } catch (e) {
+      adminStatus.textContent = '🔴 Не удалось подключиться к серверу.';
+      adminStatus.style.color = '#f87171';
+    }
+  }
+
+  function stopAdminSSE() {
+    if (adminES) { try { adminES.close(); } catch (e) {} adminES = null; }
+  }
+
+  async function showAdmin() {
+    stopAllAudio();
+    bloomActive = false;
+    if (bloomRaf) cancelAnimationFrame(bloomRaf);
+    ['quiz-screen','horror-screen','cmd-screen','bsod-screen','cmd2-screen','lock-screen','bloom-screen','fw-screen','deleted-screen']
+      .forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+    adminScreen.style.display = 'block';
+    adminRecords = [];
+    serverIds = new Set();
+    mergeLocalIntoAdmin();
+    adminStatus.textContent = '⏳ Загружаю ответы с сервера...';
+    adminStatus.style.color = '#94a3b8';
+    const ok = await fetchFromServer();
+    if (ok) {
+      adminStatus.textContent = '🟢 История загружена. Подключаюсь к live-потоку...';
+      adminStatus.style.color = '#4ade80';
+    } else {
+      adminStatus.textContent = '🟡 Сервер не ответил. Показываю локальные ответы...';
+      adminStatus.style.color = '#fbbf24';
+    }
+    startAdminSSE();
+  }
+
+  document.getElementById('admin-refresh').addEventListener('click', async () => {
+    adminStatus.textContent = '⏳ Обновляю...';
+    adminStatus.style.color = '#94a3b8';
+    adminRecords = []; serverIds = new Set();
+    mergeLocalIntoAdmin();
+    await fetchFromServer();
+    adminStatus.textContent = '🟢 Обновлено.';
+    adminStatus.style.color = '#4ade80';
+  });
+  document.getElementById('admin-clear').addEventListener('click', () => {
+    if (confirm('Очистить ЛОКАЛЬНЫЕ записи? (серверные останутся)')) {
+      clearLocal();
+      adminRecords = adminRecords.filter(r => r._source !== 'local');
+      dedupeAndRender();
+    }
+  });
+  document.getElementById('admin-back').addEventListener('click', () => {
+    stopAdminSSE();
+    location.hash = '';
+    location.reload();
+  });
+
+  // ===== АВАРИЙНЫЙ ВЫХОД =====
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      stopAllAudio();
+      bloomActive = false;
+      if (bloomRaf) cancelAnimationFrame(bloomRaf);
+      ['horror-screen','cmd-screen','bsod-screen','cmd2-screen','lock-screen','bloom-screen','fw-screen','deleted-screen']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+      if (!location.hash.includes('admin')) quizScreen.style.display = 'flex';
+      audioPlayed = false;
+    }
+  });
+
+  // ===== РОУТИНГ =====
+  function route() {
+    if (location.hash.includes('admin')) {
+      showAdmin();
+    } else {
+      stopAdminSSE();
+      adminScreen.style.display = 'none';
+      quizScreen.style.display = 'flex';
+      showQuestion1();
+    }
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>
